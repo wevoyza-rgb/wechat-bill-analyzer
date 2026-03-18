@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>微信账单分析器</title>
+    <meta name="theme-color" content="#07C160">
+    <meta name="description" content="微信支付账单分析工具 - 智能统计每日消费">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="app-header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fab fa-weixin"></i>
+                <span>微信账单分析</span>
+            </div>
+            <button class="menu-btn" id="menuBtn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 侧边菜单 -->
+    <nav class="side-menu" id="sideMenu">
+        <div class="menu-header">
+            <i class="fas fa-chart-pie"></i>
+            <span>功能菜单</span>
+            <button class="close-menu" id="closeMenu">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <ul class="menu-list">
+            <li class="menu-item active" data-page="home">
+                <i class="fas fa-home"></i>
+                <span>首页</span>
+            </li>
+            <li class="menu-item" data-page="upload">
+                <i class="fas fa-upload"></i>
+                <span>上传账单</span>
+            </li>
+            <li class="menu-item" data-page="analysis">
+                <i class="fas fa-chart-bar"></i>
+                <span>消费分析</span>
+            </li>
+            <li class="menu-item" data-page="categories">
+                <i class="fas fa-tags"></i>
+                <span>分类管理</span>
+            </li>
+            <li class="menu-item" data-page="settings">
+                <i class="fas fa-cog"></i>
+                <span>设置</span>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- 主内容区域 -->
+    <main class="app-main">
+        <!-- 首页 -->
+        <section class="page active" id="homePage">
+            <div class="welcome-card">
+                <div class="welcome-icon">
+                    <i class="fas fa-money-bill-wave"></i>
+                </div>
+                <h1>微信账单分析器</h1>
+                <p class="welcome-text">智能分析您的微信支付记录，掌握消费趋势</p>
+                
+                <div class="quick-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-calendar-day"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">今日消费</div>
+                            <div class="stat-value" id="todaySpent">¥0.00</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-calendar-week"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">本周消费</div>
+                            <div class="stat-value" id="weekSpent">¥0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="switchPage('upload')">
+                        <i class="fas fa-file-import"></i>
+                        <span>上传微信账单</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="switchPage('analysis')">
+                        <i class="fas fa-chart-line"></i>
+                        <span>查看分析报告</span>
+                    </button>
+                </div>
+
+                <div class="guide-steps">
+                    <h3><i class="fas fa-list-ol"></i> 使用指南</h3>
+                    <ol>
+                        <li>在微信中导出账单CSV文件</li>
+                        <li>点击"上传微信账单"按钮</li>
+                        <li>选择导出的CSV文件</li>
+                        <li>查看智能分析结果</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="recent-activity">
+                <h3><i class="fas fa-history"></i> 最近活动</h3>
+                <div class="activity-list" id="recentActivity">
+                    <div class="empty-activity">
+                        <i class="fas fa-inbox"></i>
+                        <p>暂无分析记录</p>
+                        <p class="hint">上传账单开始分析</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 上传页面 -->
+        <section class="page" id="uploadPage">
+            <div class="upload-card">
+                <h2><i class="fas fa-cloud-upload-alt"></i> 上传微信账单</h2>
+                
+                <div class="upload-instructions">
+                    <h4>如何导出微信账单：</h4>
+                    <ol>
+                        <li>打开微信 → 我 → 服务</li>
+                        <li>点击"钱包" → 账单</li>
+                        <li>点击右上角"..." → 账单下载</li>
+                        <li>选择"用于个人对账" → 导出账单</li>
+                        <li>选择CSV格式，发送到文件传输助手</li>
+                    </ol>
+                </div>
+
+                <div class="upload-area" id="uploadArea">
+                    <i class="fas fa-file-csv"></i>
+                    <p class="upload-title">拖放文件到此处或点击选择</p>
+                    <p class="upload-hint">支持微信账单CSV格式</p>
+                    <input type="file" id="fileInput" accept=".csv,.txt" hidden>
+                    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                        <i class="fas fa-folder-open"></i>
+                        选择文件
+                    </button>
+                </div>
+
+                <div class="file-preview" id="filePreview" style="display: none;">
+                    <h4>文件信息：</h4>
+                    <div class="file-info">
+                        <div class="info-item">
+                            <span class="info-label">文件名：</span>
+                            <span class="info-value" id="fileName"></span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">文件大小：</span>
+                            <span class="info-value" id="fileSize"></span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">记录数：</span>
+                            <span class="info-value" id="recordCount"></span>
+                        </div>
+                    </div>
+                    <div class="preview-actions">
+                        <button class="btn btn-success" onclick="analyzeFile()">
+                            <i class="fas fa-play"></i>
+                            开始分析
+                        </button>
+                        <button class="btn btn-secondary" onclick="clearFile()">
+                            <i class="fas fa-times"></i>
+                            重新选择
+                        </button>
+                    </div>
+                </div>
+
+                <div class="upload-tips">
+                    <h4><i class="fas fa-lightbulb"></i> 提示：</h4>
+                    <ul>
+                        <li>数据仅在本地处理，不会上传到服务器</li>
+                        <li>支持中文和英文账单格式</li>
+                        <li>建议定期导出分析，掌握消费习惯</li>
+                        <li>可设置预算提醒，控制消费</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 分析页面 -->
+        <section class="page" id="analysisPage">
+            <div class="analysis-header">
+                <h2><i class="fas fa-chart-pie"></i> 消费分析报告</h2>
+                <div class="period-selector">
+                    <select id="periodSelect">
+                        <option value="today">今日</option>
+                        <option value="week" selected>本周</option>
+                        <option value="month">本月</option>
+                        <option value="year">本年</option>
+                        <option value="custom">自定义</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="summary-cards">
+                <div class="summary-card total">
+                    <div class="summary-icon">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                    <div class="summary-content">
+                        <div class="summary-label">总消费</div>
+                        <div class="summary-value" id="totalSpent">¥0.00</div>
+                        <div class="summary-change" id="totalChange">--</div>
+                    </div>
+                </div>
+
+                <div class="summary-card average">
+                    <div class="summary-icon">
+                        <i class="fas fa-calculator"></i>
+                    </div>
+                    <div class="summary-content">
+                        <div class="summary-label">日均消费</div>
+                        <div class="summary-value" id="dailyAverage">¥0.00</div>
+                        <div class="summary-change" id="averageChange">--</div>
+                    </div>
+                </div>
+
+                <div class="summary-card count">
+                    <div class="summary-icon">
+                        <i class="fas fa-receipt"></i>
+                    </div>
+                    <div class="summary-content">
+                        <div class="summary-label">交易笔数</div>
+                        <div class="summary-value" id="transactionCount">0</div>
+                        <div class="summary-change" id="countChange">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3><i class="fas fa-chart-bar"></i> 消费趋势</h3>
+                <div class="chart-placeholder" id="trendChart">
+                    <div class="empty-chart">
+                        <i class="fas fa-chart-line"></i>
+                        <p>暂无数据</p>
+                        <p class="hint">上传账单查看消费趋势</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-analysis">
+                <h3><i class="fas fa-tags"></i> 消费分类</h3>
+                <div class="category-list" id="categoryList">
+                    <div class="empty-categories">
+                        <i class="fas fa-tag"></i>
+                        <p>暂无分类数据</p>
+                        <p class="hint">上传账单自动分类</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="top-expenses">
+                <h3><i class="fas fa-trophy"></i> 最高消费</h3>
+                <div class="expense-list" id="topExpenses">
+                    <div class="empty-expenses">
+                        <i class="fas fa-receipt"></i>
+                        <p>暂无消费记录</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="export-section">
+                <h3><i class="fas fa-download"></i> 导出报告</h3>
+                <div class="export-options">
+                    <button class="btn btn-primary" onclick="exportReport('pdf')">
+                        <i class="fas fa-file-pdf"></i>
+                        PDF报告
+                    </button>
+                    <button class="btn btn-secondary" onclick="exportReport('csv')">
+                        <i class="fas fa-file-csv"></i>
+                        分析数据
+                    </button>
+                    <button class="btn btn-secondary" onclick="exportReport('image')">
+                        <i class="fas fa-image"></i>
+                        统计图表
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 分类管理页面 -->
+        <section class="page" id="categoriesPage">
+            <div class="categories-header">
+                <h2><i class="fas fa-tags"></i> 分类管理</h2>
+                <button class="btn btn-primary" onclick="addNewCategory()">
+                    <i class="fas fa-plus"></i>
+                    添加分类
+                </button>
+            </div>
+
+            <div class="categories-list" id="categoriesList">
+                <!-- 分类项将通过JS动态生成 -->
+            </div>
+
+            <div class="auto-categorization">
+                <h3><i class="fas fa-robot"></i> 智能分类规则</h3>
+                <div class="rules-list" id="autoRules">
+                    <!-- 自动分类规则 -->
+                </div>
+                <button class="btn btn-secondary" onclick="addAutoRule()">
+                    <i class="fas fa-plus-circle"></i>
+                    添加规则
+                </button>
+            </div>
+        </section>
+
+        <!-- 设置页面 -->
+        <section class="page" id="settingsPage">
+            <div class="settings-header">
+                <h2><i class="fas fa-cog"></i> 设置</h2>
+            </div>
+
+            <div class="settings-list">
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <i class="fas fa-bell"></i>
+                        <div>
+                            <div class="setting-title">预算提醒</div>
+                            <div class="setting-desc">设置月度消费预算</div>
+                        </div>
+                    </div>
+                    <div class="setting-action">
+                        <input type="number" id="monthlyBudget" placeholder="输入预算金额" min="0">
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <i class="fas fa-palette"></i>
+                        <div>
+                            <div class="setting-title">主题颜色</div>
+                            <div class="setting-desc">选择界面主题</div>
+                        </div>
+                    </div>
+                    <div class="setting-action">
+                        <select id="themeSelect">
+                            <option value="light">浅色</option>
+                            <option value="dark">深色</option>
+                            <option value="auto">自动</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <i class="fas fa-database"></i>
+                        <div>
+                            <div class="setting-title">数据管理</div>
+                            <div class="setting-desc">清理本地数据</div>
+                        </div>
+                    </div>
+                    <div class="setting-action">
+                        <button class="btn btn-danger" onclick="clearAllData()">
+                            <i class="fas fa-trash"></i>
+                            清空数据
+                        </button>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <i class="fas fa-download"></i>
+                        <div>
+                            <div class="setting-title">数据备份</div>
+                            <div class="setting-desc">导出所有分析数据</div>
+                        </div>
+                    </div>
+                    <div class="setting-action">
+                        <button class="btn btn-primary" onclick="backupData()">
+                            <i class="fas fa-save"></i>
+                            备份数据
+                        </button>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <div class="setting-title">关于</div>
+                            <div class="setting-desc">版本信息和帮助</div>
+                        </div>
+                    </div>
+                    <div class="setting-action">
+                        <button class="btn btn-secondary" onclick="showAbout()">
+                            <i class="fas fa-question-circle"></i>
+                            查看详情
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 底部导航 -->
+    <footer class="app-footer">
+        <div class="footer-nav">
+            <button class="nav-btn active" data-page="home">
+                <i class="fas fa-home"></i>
+                <span>首页</span>
+            </button>
+            <button class="nav-btn" data-page="upload">
+                <i class="fas fa-upload"></i>
+                <span>上传</span>
+            </button>
+            <button class="nav-btn" data-page="analysis">
+                <i class="fas fa-chart-bar"></i>
+                <span>分析</span>
+            </button>
+            <button class="nav-btn" data-page="categories">
+                <i class="fas fa-tags"></i>
+                <span>分类</span>
+            </button>
+            <button class="nav-btn" data-page="settings">
+                <i class="fas fa-cog"></i>
+                <span>设置</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- 加载遮罩 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p id="loadingText">处理中...</p>
+        </div>
+    </div>
+
+    <!-- 提示消息 -->
+    <div class="toast" id="toast"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

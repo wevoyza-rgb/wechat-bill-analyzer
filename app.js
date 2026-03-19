@@ -4,7 +4,315 @@ class WeChatBillAnalyzer {
         this.billData = [];
         this.categories = this.loadCategories();
         this.settings = this.loadSettings();
-        this.init();
+        this.checkPassword();
+    }
+
+    // 密码验证
+    checkPassword() {
+        // 默认密码，建议第一次使用后修改
+        const DEFAULT_PASSWORD = '123456';
+        
+        // 从设置加载密码，如果没有则使用默认
+        const savedPassword = this.settings.appPassword || DEFAULT_PASSWORD;
+        
+        // 如果已经验证过，跳过
+        if (sessionStorage.getItem('wechat_bill_authenticated') === 'true') {
+            this.init();
+            return;
+        }
+
+        // 显示密码输入界面
+        this.showPasswordPrompt(savedPassword);
+    }
+
+    // 显示密码输入界面
+    showPasswordPrompt(correctPassword) {
+        // 创建密码输入界面
+        const passwordHTML = `
+            <div class="password-overlay">
+                <div class="password-container">
+                    <div class="password-header">
+                        <i class="fas fa-lock"></i>
+                        <h2>微信账单分析器</h2>
+                        <p class="password-subtitle">受保护的应用</p>
+                    </div>
+                    
+                    <div class="password-form">
+                        <div class="form-group">
+                            <label for="passwordInput">
+                                <i class="fas fa-key"></i> 请输入访问密码
+                            </label>
+                            <input type="password" id="passwordInput" 
+                                   placeholder="输入密码" 
+                                   autocomplete="current-password">
+                            <div class="password-hint">
+                                <i class="fas fa-info-circle"></i>
+                                首次使用默认密码：123456
+                            </div>
+                        </div>
+                        
+                        <div class="password-actions">
+                            <button id="submitPassword" class="btn btn-primary">
+                                <i class="fas fa-unlock"></i> 进入应用
+                            </button>
+                            <button id="resetPassword" class="btn btn-secondary">
+                                <i class="fas fa-redo"></i> 重置密码
+                            </button>
+                        </div>
+                        
+                        <div class="password-error" id="passwordError" style="display: none;">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span>密码错误，请重试</span>
+                        </div>
+                    </div>
+                    
+                    <div class="password-footer">
+                        <p><i class="fas fa-shield-alt"></i> 数据本地存储，安全私密</p>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        // 添加到页面
+        document.body.innerHTML = passwordHTML + document.body.innerHTML;
+        
+        // 添加样式
+        this.addPasswordStyles();
+        
+        // 设置事件监听
+        this.setupPasswordEvents(correctPassword);
+    }
+
+    // 添加密码界面样式
+    addPasswordStyles() {
+        const style = document.createElement('style');
+        style.textContent = `
+            .password-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: linear-gradient(135deg, #07C160, #576B95);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 9999;
+                padding: 20px;
+            }
+            
+            .password-container {
+                background: white;
+                border-radius: 20px;
+                padding: 40px;
+                max-width: 400px;
+                width: 100%;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+                text-align: center;
+            }
+            
+            .password-header {
+                margin-bottom: 30px;
+            }
+            
+            .password-header i {
+                font-size: 48px;
+                color: #07C160;
+                margin-bottom: 15px;
+            }
+            
+            .password-header h2 {
+                color: #333;
+                margin-bottom: 8px;
+                font-size: 24px;
+            }
+            
+            .password-subtitle {
+                color: #666;
+                font-size: 14px;
+                opacity: 0.8;
+            }
+            
+            .password-form {
+                margin-bottom: 25px;
+            }
+            
+            .form-group {
+                margin-bottom: 20px;
+                text-align: left;
+            }
+            
+            .form-group label {
+                display: block;
+                color: #333;
+                margin-bottom: 8px;
+                font-weight: 500;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            
+            .form-group label i {
+                color: #07C160;
+            }
+            
+            #passwordInput {
+                width: 100%;
+                padding: 14px;
+                border: 2px solid #e0e0e0;
+                border-radius: 10px;
+                font-size: 16px;
+                transition: border-color 0.3s;
+            }
+            
+            #passwordInput:focus {
+                border-color: #07C160;
+                outline: none;
+            }
+            
+            .password-hint {
+                font-size: 12px;
+                color: #666;
+                margin-top: 8px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                opacity: 0.7;
+            }
+            
+            .password-hint i {
+                color: #FF9500;
+            }
+            
+            .password-actions {
+                display: flex;
+                gap: 12px;
+                margin-top: 20px;
+            }
+            
+            .password-actions .btn {
+                flex: 1;
+                padding: 14px;
+                font-size: 16px;
+            }
+            
+            .password-error {
+                background: #FF3B30;
+                color: white;
+                padding: 12px;
+                border-radius: 10px;
+                margin-top: 15px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                animation: shake 0.5s;
+            }
+            
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-5px); }
+                75% { transform: translateX(5px); }
+            }
+            
+            .password-footer {
+                border-top: 1px solid #f0f0f0;
+                padding-top: 20px;
+                margin-top: 20px;
+            }
+            
+            .password-footer p {
+                color: #666;
+                font-size: 12px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+            }
+            
+            .password-footer i {
+                color: #07C160;
+            }
+            
+            @media (max-width: 480px) {
+                .password-container {
+                    padding: 30px 20px;
+                }
+                
+                .password-actions {
+                    flex-direction: column;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    // 设置密码事件
+    setupPasswordEvents(correctPassword) {
+        const passwordInput = document.getElementById('passwordInput');
+        const submitBtn = document.getElementById('submitPassword');
+        const resetBtn = document.getElementById('resetPassword');
+        const errorDiv = document.getElementById('passwordError');
+
+        // 自动聚焦
+        passwordInput.focus();
+
+        // 提交密码
+        submitBtn.addEventListener('click', () => {
+            const inputPassword = passwordInput.value.trim();
+            
+            if (!inputPassword) {
+                this.showPasswordError('请输入密码');
+                return;
+            }
+            
+            if (inputPassword === correctPassword) {
+                // 密码正确，标记为已验证
+                sessionStorage.setItem('wechat_bill_authenticated', 'true');
+                
+                // 如果是默认密码，提示修改
+                if (correctPassword === '123456') {
+                    setTimeout(() => {
+                        if (confirm('检测到您在使用默认密码。为了安全，建议在设置中修改密码。\n\n现在去修改密码？')) {
+                            this.saveSetting('appPassword', prompt('请输入新密码（至少6位）：') || '123456');
+                            this.showToast('密码修改成功', 'success');
+                        }
+                    }, 1000);
+                }
+                
+                // 移除密码界面，初始化应用
+                document.querySelector('.password-overlay').remove();
+                this.init();
+            } else {
+                this.showPasswordError('密码错误，请重试');
+                passwordInput.value = '';
+                passwordInput.focus();
+            }
+        });
+
+        // 重置密码（使用默认密码）
+        resetBtn.addEventListener('click', () => {
+            if (confirm('重置密码将使用默认密码"123456"。确定重置吗？')) {
+                this.saveSetting('appPassword', '123456');
+                location.reload();
+            }
+        });
+
+        // 回车键提交
+        passwordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                submitBtn.click();
+            }
+        });
+
+        // 显示错误
+        this.showPasswordError = (message) => {
+            errorDiv.querySelector('span').textContent = message;
+            errorDiv.style.display = 'flex';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 3000);
+        };
     }
 
     init() {
@@ -540,7 +848,8 @@ class WeChatBillAnalyzer {
     loadSettings() {
         const defaultSettings = {
             theme: 'auto',
-            monthlyBudget: 0
+            monthlyBudget: 0,
+            appPassword: '123456'  // 默认应用密码
         };
 
         try {
